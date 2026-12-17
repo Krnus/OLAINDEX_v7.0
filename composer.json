@@ -1,0 +1,82 @@
+{
+    "name": "wangningkai/olaindex",
+    "description": "✨ Another OneDrive Directory Index.",
+    "keywords": [
+        "OLAINDEX",
+        "OneDrive",
+        "laravel"
+    ],
+    "license": "MIT",
+    "type": "project",
+    "require": {
+        "php": "^8.5",
+        "ext-bcmath": "*",
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "erusev/parsedown": "^1.7",
+        "guzzlehttp/guzzle": "^7.9",
+        "hashids/hashids": "^5.1",
+        "laravel/framework": "^13.0",
+        "laravel/helpers": "^1.10",
+        "laravel/tinker": "^3.0",
+        "league/commonmark": "^2.7",
+        "microsoft/microsoft-graph": "^2.56",
+        "php-curl-class/php-curl-class": "^13.1",
+        "psy/psysh": "^0.12.19",
+        "rap2hpoutre/laravel-log-viewer": "^3.1"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.24",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "phpunit/phpunit": "^12.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "*": true
+        }
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        },
+        "classmap": [
+            "database/seeds",
+            "database/factories"
+        ],
+        "files": [
+            "app/Helpers/Functions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi"
+        ],
+        "install-app": "php artisan install",
+        "uninstall-app": "php artisan uninstall"
+    }
+}
