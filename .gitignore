@@ -2,7 +2,7 @@
 /public/hot
 /public/storage
 /storage/*.key
-/vendor
+# /vendor  (vendor 已随仓库分发，不再忽略)
 /.idea
 .env
 .env.backup
