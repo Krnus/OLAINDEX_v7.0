@@ -66,7 +66,16 @@ class Client
 
     public function setAccountType($accountType = 'COM')
     {
-        $this->accountType = $accountType;
+        $this->accountType = strtoupper((string)$accountType);
+        if ($this->accountType === 'ALIYUN') {
+            // 阿里云盘开放平台：授权码模式
+            $this->authorizeUrl = Constants::ALIYUN_API_URL;
+            $this->authorizeEndpoint = '/oauth/authorize';
+            $this->tokenEndpoint = Constants::ALIYUN_OAUTH_TOKEN;
+            $this->restEndpoint = Constants::ALIYUN_API_URL;
+            $this->scopes = 'user:base,file:all:read,file:all:write';
+            return $this;
+        }
         if ($this->accountType === 'COM') {
             $this->authorizeUrl = Constants::AUTHORITY_URL;
             $this->authorizeEndpoint = Constants::AUTHORIZE_ENDPOINT;

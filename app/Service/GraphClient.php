@@ -8,7 +8,6 @@
 
 namespace App\Service;
 
-use Microsoft\Graph\Exception\GraphException;
 use Log;
 
 class GraphClient

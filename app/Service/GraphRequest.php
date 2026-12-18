@@ -10,7 +10,6 @@ namespace App\Service;
 
 use Curl\Curl;
 use Microsoft\Graph\Core\GraphConstants;
-use Microsoft\Graph\Exception\GraphException;
 use Log;
 
 class GraphRequest

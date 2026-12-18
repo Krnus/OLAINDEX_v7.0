@@ -548,6 +548,13 @@
             border-radius: 0;
         }
 
+        /* 修复：卡片/表格容器的 overflow 会裁切下拉菜单，导致“操作”菜单无法展开 */
+        .card:has(.dropdown-menu.show),
+        .table-responsive:has(.dropdown-menu.show),
+        .card:has(.dropdown-menu.show) .table-responsive {
+            overflow: visible !important;
+        }
+
         .dot {
             width: 8px;
             height: 8px;

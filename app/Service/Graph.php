@@ -9,7 +9,6 @@
 namespace App\Service;
 
 use Microsoft\Graph\Core\GraphConstants;
-use Microsoft\Graph\Exception\GraphException;
 
 class Graph
 {
@@ -47,7 +46,7 @@ class Graph
      */
     public function __construct()
     {
-        $this->_apiVersion = GraphConstants::API_VERSION;
+        $this->_apiVersion = GraphConstants::V1_API_VERSION;
         $this->_baseUrl = GraphConstants::REST_ENDPOINT;
     }
 

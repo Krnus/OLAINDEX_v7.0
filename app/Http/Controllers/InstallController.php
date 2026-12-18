@@ -99,7 +99,7 @@ class InstallController extends BaseController
             'redirectUri' => $clientConfig->redirectUri,
             'urlAuthorize' => $clientConfig->getUrlAuthorize(),
             'urlAccessToken' => $clientConfig->getUrlAccessToken(),
-            'scopes' => Constants::SCOPES,
+            'scopes' => $clientConfig->getScopes(),
         ];
         $values = [
             'client_id' => $oauthConfig['clientId'],

@@ -39,4 +39,10 @@ EOF;
     public const AUTHORITY_URL_CN = 'https://login.partner.microsoftonline.cn/common';
     public const AUTHORIZE_ENDPOINT_CN = '/oauth2/authorize';
     public const TOKEN_ENDPOINT_CN = '/oauth2/token';
+
+    // 阿里云盘开放平台
+    public const ACCOUNT_TYPE_ALIYUN = 'ALIYUN';
+    public const ALIYUN_API_URL = 'https://openapi.alipan.com';
+    public const ALIYUN_OAUTH_TOKEN = '/oauth/access_token';
+    public const ALIYUN_AUTHORIZE_URL = 'https://openapi.alipan.com/oauth/authorize';
 }

@@ -581,6 +581,7 @@
                                         <option value="">选择账户类型</option>
                                         <option value="COM" selected>国际版</option>
                                         <option value="CN">国内版（世纪互联）</option>
+                                        <option value="ALIYUN">阿里云盘（开放平台）</option>
                                     </select>
                                 </div>
                             </div>

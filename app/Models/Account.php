@@ -10,6 +10,7 @@ namespace App\Models;
 
 use App\Helpers\HashidsHelper;
 use App\Models\Traits\HelperModel;
+use App\Service\AliyunDrive;
 use App\Service\Client;
 use App\Service\GraphErrorEnum;
 use App\Service\OneDrive;
@@ -139,6 +140,28 @@ class Account extends Model
      */
     public function getOneDriveService($useSharepoint = true)
     {
+        return $this->getDriveService($useSharepoint);
+    }
+
+    /**
+     * 是否为阿里云盘账号
+     */
+    public function isAliyun(): bool
+    {
+        return strtoupper((string)$this->accountType) === 'ALIYUN';
+    }
+
+    /**
+     * 按账号类型获取网盘服务（OneDrive / 阿里云盘）
+     *
+     * @param bool $useSharepoint 仅对 OneDrive 生效
+     * @return OneDrive|AliyunDrive
+     */
+    public function getDriveService($useSharepoint = true)
+    {
+        if ($this->isAliyun()) {
+            return $this->getAliyunDriveService();
+        }
         $accessToken = $this->getAccessToken();
         if (!$accessToken) {
             abort(500, 'Not Found AccessToken.');
@@ -151,11 +174,39 @@ class Account extends Model
     }
 
     /**
+     * 阿里云盘服务实例，令牌刷新后自动回写账号
+     */
+    public function getAliyunDriveService(): AliyunDrive
+    {
+        $config = $this->config ?: [];
+        $service = new AliyunDrive((string)$this->accessToken, AliyunDrive::API_URL, [
+            'client_id' => (string)$this->clientId,
+            'client_secret' => (string)$this->clientSecret,
+            'refresh_token' => (string)$this->refreshToken,
+            'token_expires' => (int)$this->tokenExpires,
+            'account_id' => (int)$this->id,
+            'drive_type' => (string)($config['drive_type'] ?? 'default'),
+        ]);
+
+        return $service->setTokenCallback(function ($token) {
+            $this->accessToken = $token['accessToken'];
+            $this->refreshToken = $token['refreshToken'];
+            $this->tokenExpires = $token['tokenExpires'];
+            $this->save();
+            Cache::forget('d:quota:' . $this->id);
+        });
+    }
+
+    /**
      * 获取账号access_token
      * @return mixed|string
      */
     private function getAccessToken()
     {
+        if ($this->isAliyun()) {
+            // 阿里云盘令牌由 AliyunDrive 内部按需刷新并回写，这里不做 Graph 刷新
+            return $this->refreshToken && $this->clientId ? (string)$this->accessToken : '';
+        }
         if (!$this->accessToken || !$this->refreshToken || !$this->tokenExpires) {
             return '';
         }

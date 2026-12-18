@@ -200,13 +200,39 @@
         }
 
         $(function() {
-            $('.table-responsive').on('show.bs.dropdown', function() {
-                $(this).css('overflow', 'inherit')
-            })
+            // Bootstrap 5 的 dropdown 事件是原生 CustomEvent，
+            // jQuery 的 'show.bs.dropdown' 绑定不会触发，改为原生监听解除容器裁切
+            if (!window.__knDropdownOverflowBound) {
+                window.__knDropdownOverflowBound = true
 
-            $('.table-responsive').on('hide.bs.dropdown', function() {
-                $(this).css('overflow', 'auto')
-            })
+                const knToggleOverflow = function(toggle, visible) {
+                    if (!toggle || !toggle.closest) return
+                    const containers = [
+                        toggle.closest('.table-responsive'),
+                        toggle.closest('.card')
+                    ]
+                    containers.forEach(function(el) {
+                        if (!el) return
+                        if (visible) {
+                            if (el.dataset.knOverflow === undefined) {
+                                el.dataset.knOverflow = el.style.overflow || ''
+                            }
+                            el.style.overflow = 'visible'
+                        } else {
+                            el.style.overflow = el.dataset.knOverflow || ''
+                            delete el.dataset.knOverflow
+                        }
+                    })
+                }
+
+                document.addEventListener('show.bs.dropdown', function(e) {
+                    knToggleOverflow(e.target, true)
+                })
+
+                document.addEventListener('hide.bs.dropdown', function(e) {
+                    knToggleOverflow(e.target, false)
+                })
+            }
             $('.view_account').on('click', function(e) {
                 $('.loading').show()
                 $('.account').hide()

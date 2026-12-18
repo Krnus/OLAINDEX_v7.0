@@ -46,8 +46,14 @@ class AuthController extends BaseController
             $form_params['resource'] = $clientConfig->getRestEndpoint();
         }
         $curl = new Curl();
-        $curl->setHeader('Content-Type', 'application/x-www-form-urlencoded');
-        $curl->post($clientConfig->getUrlAccessToken(), $form_params);
+        if ($accountType === 'ALIYUN') {
+            // 阿里云盘开放平台要求 JSON 提交
+            $curl->setHeader('Content-Type', 'application/json');
+            $curl->post($clientConfig->getUrlAccessToken(), json_encode($form_params));
+        } else {
+            $curl->setHeader('Content-Type', 'application/x-www-form-urlencoded');
+            $curl->post($clientConfig->getUrlAccessToken(), $form_params);
+        }
         if ($curl->error) {
             $error = [
                 'errorCode' => $curl->errorCode,
