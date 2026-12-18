@@ -80,7 +80,20 @@ OLAINDEX 通过 Microsoft Graph API 访问 OneDrive，需要先在 Microsoft 身
 
 ## 关于「一键申请」
 
-后台申请页的「申请密钥」按钮当前会跳转到 Microsoft Graph Quick Start 向导（`developer.microsoft.com/graph/quick-start`）。该向导与早期的 `apps.dev.microsoft.com` 入口在微软侧已多次调整，`apps.dev.microsoft.com` 现已停止服务。若跳转后无法完成注册，请直接按本文 [步骤一](#步骤一注册应用国际版) 在 Azure 门户手工注册，效果完全等价。
+后台申请页的「申请密钥 / 前往申请」按钮现在**直接跳转 Azure 门户的「新建应用注册」页**，不再经过旧入口：
+
+- 国际版：<https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/CreateApplicationBlade>
+- 世纪互联：<https://portal.azure.cn/#view/Microsoft_AAD_RegisteredApps/CreateApplicationBlade>
+
+历史入口已不可用，遇到报错不必再试：
+
+| 入口 | 现状 |
+| --- | --- |
+| `https://apps.dev.microsoft.com/AADLogin` | 微软已 2019-12-15 停止该门户服务，现直接返回 HTTP 500，页面报错即由此而来 |
+| `https://apps.dev.microsoft.com/?deepLink=...` | 同上，停服，无法完成注册 |
+| `developer.microsoft.com/graph/quick-start` | 页面仍可打开，但语言下拉为空、「Get a client ID」「Download the code sample」按钮已禁用，自动注册链路失效 |
+
+因此申请 `clientId` / `clientSecret` 只能走手工路径：按本文 [步骤一](#步骤一注册应用国际版) 在 Azure 门户注册，注册时把上文的回调地址填进「重定向 URI」，效果与旧的一键申请完全等价。
 
 ## 常见错误
 
@@ -93,6 +106,8 @@ OLAINDEX 通过 Microsoft Graph API 访问 OneDrive，需要先在 Microsoft 身
 | 需要管理员批准 | 组织限制用户同意 | 由管理员在 API 权限页授予管理员同意 |
 | `Error requesting access token` | 服务器无法访问 Microsoft 登录端点 | 检查出站网络与 DNS，必要时在 `.env` 配置 `PROXY` |
 | 绑定成功但首页提示「尚未设置账号！」 | 未设主账号，或账号状态异常 | 在账号列表把目标账号设为主账号 |
+| 打开 `apps.dev.microsoft.com/AADLogin` 报 HTTP 500 | 旧版应用注册门户已退役（2019-12-15 停服） | 改用 Azure 门户「Microsoft Entra ID → 应用注册 → 新注册」，见 [步骤一](#步骤一注册应用国际版) |
+| Quick Start 页面的「Get a client ID」按钮点不动 | 自动注册链路已下线，按钮被禁用 | 同上面工注册，效果等价 |
 
 ## 重置与解绑
 

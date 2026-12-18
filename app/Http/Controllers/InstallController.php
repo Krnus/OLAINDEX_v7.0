@@ -34,13 +34,11 @@ class InstallController extends BaseController
         $request->validate([
             'redirectUri' => 'required',
         ]);
-        $redirect_uri = $request->get('redirectUri');
-        $ru = 'https://developer.microsoft.com/en-us/graph/quick-start?appID=_appId_&appName=_appName_&redirectUrl='
-            . $redirect_uri . '&platform=option-php';
-        $deepLink = '/quickstart/graphIO?publicClientSupport=false&appName=OLAINDEX&redirectUrl='
-            . $redirect_uri . '&allowImplicitFlow=false&ru='
-            . urlencode($ru);
-        $app_url = 'https://apps.dev.microsoft.com/?deepLink=' . urlencode($deepLink);
+        // apps.dev.microsoft.com 已于 2019-12-15 停服（现返回 HTTP 500），
+        // Graph Quick Start 的自动注册链路也已失效，此处直接跳转 Azure 门户新建应用注册页。
+        $accountType = strtolower((string) $request->get('accountType', 'com'));
+        $portal = $accountType === 'cn' ? 'https://portal.azure.cn' : 'https://portal.azure.com';
+        $app_url = $portal . '/#view/Microsoft_AAD_RegisteredApps/CreateApplicationBlade/quickStartType~/null/isMSAApp~/false';
 
         return redirect()->away($app_url);
     }

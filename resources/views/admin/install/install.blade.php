@@ -461,6 +461,7 @@
                     </header>
                     <div class="oi-card-body">
                         <form action="{{ route('apply') }}" method="get" target="_blank">
+                            <input type="hidden" name="accountType" id="accountTypeApply" value="com">
                             <div class="oi-field">
                                 <label class="oi-label" for="redirectUriApply">redirect_uri</label>
                                 <div class="oi-input oi-has-btn">
@@ -685,6 +686,17 @@
                 form.addEventListener('submit', function () {
                     save.disabled = true;
                 });
+            }
+
+            // 「前往申请」按账户类型跳转到对应 Azure 门户（com → portal.azure.com，cn → portal.azure.cn）
+            var typeSelect = document.getElementById('accountType');
+            var typeApply = document.getElementById('accountTypeApply');
+            if (typeSelect && typeApply) {
+                var syncType = function () {
+                    typeApply.value = (typeSelect.value || 'com').toLowerCase();
+                };
+                typeSelect.addEventListener('change', syncType);
+                syncType();
             }
         })();
     </script>
