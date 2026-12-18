@@ -224,44 +224,116 @@ php artisan view:cache
 
 [LeePanel](https://github.com/zhongguomeng/LeePanel) 是开源的 Linux 服务器管理面板桌面端（Tauri 2 + React），所有操作由本地客户端经 SSH 在服务器上执行，服务器侧不安装面板代码、不额外开放 8888 等面板端口。支持 Windows 10/11、macOS 12+、Linux x64/arm64，已在 Ubuntu / Debian 验证。
 
-本节把手工步骤映射到面板界面，产物与手工部署一致；菜单文字随版本变化，按功能对应即可。
+本节是**纯界面操作**版流程：全程在面板里点完，不需要在服务器终端输入命令，也不需要在服务器上安装 Composer。起点固定为「发布包已上传并解压到站点目录」，下文以 `/www/wwwroot/olaindex` 为例；菜单文字随版本变化，按功能对应即可。
 
-| 手工步骤 | LeePanel 中的对应位置 | 要点 |
+### 前置条件
+
+- Nginx、MySQL、PHP 8.5 FPM 已在装机阶段装好，面板「服务管理」里能看到并重启它们（这两步仍属服务器初始化，见前文「安装系统依赖」「编译安装 PHP 8.5.9」）。
+- 发布包**已自带 `vendor/`**：本仓库 `dev` 分支已提交完整依赖，直接下载仓库压缩包上传解压即可，无需 `composer install`。
+- 域名 A 记录已指向本机、80 端口外部可达，否则 Let's Encrypt 无法签发。
+
+### 第 1 步｜核对目录层级
+
+打开**文件管理**，进入 `/www/wwwroot/olaindex/`，确认 `public/index.php` 出现在哪一层：
+
+| 实际结构 | 处理方式 |
+| --- | --- |
+| `olaindex/public/index.php`、`olaindex/.env`、`olaindex/vendor/` | 层级正常，直接进第 2 步 |
+| `olaindex/OLAINDEX-v7.0/public/...`（多套了一层） | 二选一：① 用文件管理把内层所有文件/目录**批量移动**到 `olaindex/` 根；② 不动结构，第 5 步建站时把根目录直接指向内层 `public` |
+
+同时确认三样东西在位：`vendor/` 内有文件、`storage/` 目录存在、`.env.example` 存在。
+
+### 第 2 步｜准备 `.env`
+
+全程在文件管理里完成：
+
+1. 把 `.env.example` **复制**一份并重命名为 `.env`；若发布包已带 `.env`，跳过复制直接编辑。
+2. 用内置编辑器打开，改动至少包含：
+
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://你的域名
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=olaindex
+DB_USERNAME=olaindex
+DB_PASSWORD=你设置的强密码
+```
+
+3. `APP_KEY` 必须非空，格式为 `base64:` 加 44 位 base64 字符，例如 `base64:Am+xtbXsutFszbJHKFZ3rUVbmQ9TtL2kkb9I4/gm6ys=`，可直接使用这段。该值用于加密 OneDrive 令牌，**部署后不要更换**，否则已绑定的账号需要重新授权。
+
+`APP_URL` 必须带协议；要上 HTTPS 就写 `https://`。
+
+### 第 3 步｜设置权限
+
+文件管理 → 权限管理：
+
+- 目录 `755`、文件 `644`，递归执行一次
+- 属主 / 属组设为 `www:www`（与 PHP-FPM 进程用户一致）；面板没有属主项时，单独把 `storage`、`bootstrap/cache` 设为 `777` 兜底
+- `.env` 单独设为 `600`
+
+### 第 4 步｜建库并导入表结构
+
+**数据库**页：
+
+1. 新建数据库 `olaindex`，字符集 `utf8mb4`、排序 `utf8mb4_unicode_ci`
+2. 新建同名用户 `olaindex`，主机 `localhost`，密码与 `.env` 的 `DB_PASSWORD` 一致，授予该库全部权限
+3. **导入 SQL**：上传并导入仓库内的 `storage/install/data/olaindex.sql`，其中包含全部表结构与初始管理员
+
+面板里没有 artisan 入口，`php artisan migrate --seed` 只能用这个 SQL 文件替代。**跳过这一步，访问站点会直接报「表不存在」。**
+
+导入后的初始管理员为 `admin` / `123456`，登录后第一件事是改密码。
+
+### 第 5 步｜新建站点
+
+**站点管理 → 新建站点**：
+
+| 配置项 | 填写内容 |
+| --- | --- |
+| 域名 | 你的域名，需要 www 时一并加上 |
+| 网站目录 | `/www/wwwroot/olaindex` |
+| 运行目录 | `public` |
+| PHP 版本 | 8.5 |
+| 伪静态 / 重写规则 | `location / { try_files $uri $uri/ /index.php?$query_string; }` |
+
+保存后启用站点，再到**服务管理**里重载 Nginx。
+
+若面板没识别自定义编译的 PHP 8.5，在站点配置里把 `fastcgi_pass` 指向 `unix:/run/php/php8.5.9-fpm.sock`。
+
+### 第 6 步｜证书与端口
+
+- **SSL 管理 → Let's Encrypt**：域名解析生效且 80 端口可达才能签发，签完开启强制 HTTPS
+- **防火墙**：放行 `22`、`80`、`443`
+
+### 第 7 步｜验收
+
+1. 打开 `https://你的域名/admin/install`，能出安装页说明站点、重写与 PHP-FPM 全部通了
+2. 填 `accountType`（`com` 国际版 / `cn` 世纪互联）、`clientId`、`clientSecret`、`redirectUri`（`https://你的域名/callback`），保存后点绑定完成授权
+3. Azure 应用里注册的重定向 URI 必须是 `https://你的域名/callback`，细节见[账号申请](apply.md)
+4. 传一个小文件验证 `storage` 可写；面板监控里看负载与错误日志是否正常
+5. 后台「设置」里补齐站点名称、目录索引等配置（`settings` 表初始为空）
+
+最容易卡住的三处：根目录没指到 `public`（404 或目录列表）、SQL 未导入（500 报表不存在）、`storage` 不可写（白屏）。
+
+### 与手工步骤的对应关系
+
+| 手工步骤 | 面板中的对应位置 | 说明 |
 | --- | --- | --- |
-| 4.1 / 4.4 | 内置终端 | 系统依赖、PHP 扩展、Composer 仍需手工安装，面板不代为处理 |
-| 4.2 | 服务管理 + 内置终端 | PHP 列表含 8.5 直接选；最高只到 8.4 时按编译安装 PHP 8.5.9 编译到 `/usr/local/php/8.5.9` |
-| 4.5 | MySQL 页 | 新建库 `olaindex` 与同名用户，主机选 `localhost` |
-| 4.3 | 文件管理（SFTP） | 上传发布包到 `/www/wwwroot/olaindex` 后解压，支持 zip / tar.gz；或终端 `git clone` |
-| 4.11 | 站点管理 | 根目录 / 运行目录指向 `/www/wwwroot/olaindex/public`，PHP 版本选 8.5，伪静态填下方规则 |
-| 4.6 / 4.7 | 内置终端 | 复制 `.env` 后生成 `APP_KEY`、执行迁移与种子 |
-| SSL | SSL 页 | Let's Encrypt 需域名已解析且 80 端口外部可达 |
-| 端口 | 站点管理 / 防火墙 | 面板默认生成 80/443 vhost；沿用 8080 需改 `listen` 并放行防火墙 |
+| 安装系统依赖 / 编译 PHP 8.5.9 | 服务管理 | 装机阶段完成，面板只负责选用与重启 |
+| 获取代码 | 文件管理（SFTP） | 上传自带 `vendor/` 的发布包后解压 |
+| 安装 Composer 依赖 | — | `dev` 分支已含 `vendor/`，本流程不需要 |
+| 创建数据库 | MySQL 页 | 建库建用户，导入 `storage/install/data/olaindex.sql` |
+| 配置 `.env` / 生成密钥 | 文件管理编辑器 | 手动填 `APP_KEY`，不执行 `key:generate` |
+| 目录权限 | 文件管理 → 权限管理 | 属主 `www:www`，`.env` 为 `600` |
+| Nginx 站点配置 | 站点管理 | 根目录指向 `public`，填伪静态规则 |
+| 完成站点初始化 | 浏览器 | 访问 `/admin/install` 完成 OneDrive 绑定 |
 
-伪静态（Rewrite）规则：
-
-```nginx
-location / {
-    try_files $uri $uri/ /index.php?$query_string;
-}
-```
-
-面板经 SSH 执行命令，`php` 未必指向 8.5.9，初始化请用全路径：
-
-```bash
-cd /www/wwwroot/olaindex
-cp .env.example .env
-# 编辑 .env：APP_URL（含端口）、DB_*、API_ALLOW
-/usr/local/php/8.5.9/bin/php artisan key:generate
-/usr/local/php/8.5.9/bin/php artisan migrate --seed --force
-chown -R www:www /www/wwwroot/olaindex storage bootstrap/cache
-chmod 600 .env
-```
-
-若面板未识别自定义编译的 PHP，把站点 vhost 中的 `fastcgi_pass` 指向 `unix:/run/php/php8.5.9-fpm.sock` 即可。注意事项：
+### 注意事项
 
 - LeePanel 发布于 2026 年 7 月，仍处早期阶段；在已有业务的服务器上操作前先做快照备份。
 - 面板命令以 `root` 执行，应用侧权限仍需收紧：属主 `www:www`、`.env` 为 `600`。
-- 面板不改变多环境机制，仍不要执行 `php artisan config:cache`。
+- 面板不改变多环境机制，`.env` 与 `env/<host>.env` 的加载顺序见[关键配置](config.md)；不要为站点写入 `config:cache` 的缓存产物。
 
 ## Docker（当前不建议使用）
 
